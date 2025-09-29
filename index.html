@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ㅌ 발음 플래시카드</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121933;
+      --text: #eef1ff;
+      --muted: #9aa3c7;
+      --accent: #6aa5ff;
+      --accent2: #a8ffcf;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", sans-serif;
+      color: var(--text); background: radial-gradient(1200px 800px at 80% -10%, #1c2a5a 0%, var(--bg) 60%);
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    h1 { font-size: clamp(22px, 3vw, 32px); margin: 14px 0; letter-spacing: 0.5px; }
+    .card {
+      margin: 18px 0; padding: clamp(16px, 4vw, 28px);
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    input, select, button, textarea {
+      width: 100%; font-size: 16px; color: var(--text);
+      background: #0f1530; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+      padding: 12px 14px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(106,165,255,0.25); }
+    .row { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 720px){ .row{ grid-template-columns: repeat(3, 1fr);} }
+    .row2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 720px){ .row2{ grid-template-columns: 1fr 1fr; } }
+    .muted { color: var(--muted); font-size: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 12px 16px; font-weight: 700; border-radius: 14px; cursor: pointer; border: none;
+      background: linear-gradient(135deg, var(--accent) 0%, #7ad7ff 100%); color: #0a0f20;
+      transition: transform .05s ease, box-shadow .2s ease;
+      box-shadow: 0 10px 18px rgba(106,165,255,.35);
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn.secondary {
+      background: #1c244b; color: var(--text); border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: none;
+    }
+    .center { text-align: center; }
+    .big { font-size: clamp(34px, 9vw, 90px); line-height: 1.15; letter-spacing: 1px; }
+    .progress { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; font-size: 14px; color: var(--muted); }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .chip { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: #14204d; border: 1px solid rgba(255,255,255,0.12); color: var(--muted); }
+    .hr { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); margin: 18px 0; }
+    .tiny { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>ㅌ 발음 플래시카드</h1>
+      <div class="chip" id="statusChip">준비됨</div>
+    </header>
+
+    <!-- 설정 화면 -->
+    <section id="setup" class="card">
+      <div class="row2">
+        <div>
+          <label>카드 개수 (기본 100)</label>
+          <input id="countInput" type="number" min="1" max="1000" placeholder="예: 150" />
+        </div>
+        <div>
+          <label>자동 넘김 간격 (초, 기본 1.5초)</label>
+          <input id="intervalInput" type="number" min="0.5" step="0.1" placeholder="예: 1.5" />
+        </div>
+      </div>
+
+      <div class="row2" style="margin-top:14px;">
+        <div>
+          <label>음성 (가급적 한국어 선택)</label>
+          <select id="voiceSelect"></select>
+        </div>
+        <div>
+          <label>출처</label>
+          <select id="sourceSelect">
+            <option value="auto">기본 ㅌ 단어 1000개 자동 생성</option>
+            <option value="custom">내가 붙여넣은 목록 사용</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label>내 목록 (한 줄에 하나씩) — ‘내가 붙여넣은 목록 사용’ 선택 시 적용</label>
+        <textarea id="customTextarea" rows="6" placeholder="예)\n토끼\n테이블\n택시\n태풍\n투표 ..."></textarea>
+        <div class="tiny">비워두면 자동 생성 목록을 사용합니다.</div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="row2">
+        <button id="startBtn" class="btn">시작하기</button>
+        <button id="sampleBtn" class="btn secondary">샘플 30개 미리보기</button>
+      </div>
+
+      <p class="muted" style="margin-top:12px;">설정이 없으면 <b>전체 랜덤 100개</b>, 간격 <b>1.5초</b>로 자동 진행됩니다. (첫 클릭 후 음성 허용)</p>
+    </section>
+
+    <!-- 플래시카드 화면 -->
+    <section id="stage" class="card" style="display:none;">
+      <div class="center big" id="cardText">토끼</div>
+      <div class="progress">
+        <div id="progressText">1 / 100</div>
+        <div id="timerText">자동다음: 1.5초</div>
+      </div>
+      <div class="controls">
+        <button id="prevBtn" class="btn secondary" style="flex:1">이전</button>
+        <button id="pauseBtn" class="btn" style="flex:1">일시정지</button>
+        <button id="nextBtn" class="btn secondary" style="flex:1">다음</button>
+      </div>
+      <div class="controls">
+        <button id="restartBtn" class="btn secondary" style="flex:1">처음으로</button>
+        <button id="reshuffleBtn" class="btn secondary" style="flex:1">다시 섞기</button>
+      </div>
+    </section>
+
+    <footer class="muted" style="margin:18px 6px;">
+      팁: 한국어 음성이 없다면 브라우저 설정에서 한국어 음성을 추가하거나, 한국어를 지원하는 브라우저(모바일 크롬/사파리 등)를 사용하세요.
+    </footer>
+  </div>
+
+  <script>
+    // ===== 데이터 생성 =====
+    function baseTWords(){
+      return [
+        // 생활/일상
+        "타다","타자","타조","타월","타이밍","타이어","타이틀","타자기","타이거","타협",
+        "탁구","탁상","탁자","탁월","탁본","탁상달력","탁약","탁음","탁주","탁월함",
+        "탄산","탄수화물","탄성","탄소","탄약","탄원","탄핵","탄핵안","탄력","탄도",
+        "탈모","탈락","탈출","탈주","탈환","탈의실","탈곡","탈세","탈수","탈선",
+        "탐구","탐험","탐정","탐닉","탐탁","탐미","탐라","탐사","탐욕","탐색",
+        "태권도","태극기","태도","태만","태반","태산","태생","태세","태양","태풍",
+        "택배","택시","택일","택지","택정","택지개발","택호","택일법","택촌","택중",
+        "탱크","탱자","탱자나무","탱크차","탱탱볼","탱크로리","탱화","탱고","탱크선","탱자차",
+        "터널","터미널","터전","터주","터줏대감","터줏골","터줏집","터줏말","터줏터","터닝포인트",
+        "털실","털옷","털장갑","털모자","털갈이","털안감","털보","털끝","털발","털겆이",
+        "텀블러","텀블링","텀바람","텀새","텀줄","텀지다","텀듬","텀텀","텀벙","텀먹다",
+        "템포","테니스","테이블","테이프","테두리","테라스","테스트","테마","테러","테크닉",
+        "토끼","토대","토론","토막","토목","토사","토성","토양","토지","토착",
+        "톤수","톤업","톤다운","톤조절","톤체크","톤업크림","톤업선크림","톤보정","톤보이스","톤가이드",
+        "톱날","톱질","톱밥","톱니","톱밥집","톱밥냄새","톱밥상자","톱상어","톱스타","톱클래스",
+        "통계","통과","통금","통로","통발","통보","통상","통신","통역","통일",
+        "퇴근","퇴사","퇴장","퇴원","퇴비","퇴적","퇴직","퇴출","퇴화","퇴임",
+        "투구","투기","투명","투명도","투병","투사","투석","투수","투약","투자",
+        "특강","특권","특급","특기","특보","특성","특수","특징","특허","특효",
+        "튼튼","튼살","튼입","튼살크림","튼살케어","튼손","튼허리","튼발","튼무릎","튼허벅지",
+        "틀니","틀다","틀림","틀어막다","틀어쥐다","틀어주다","틀어지다","틀어박다","틀어박힘","틀어막힘",
+        "틈새","틈낮","틈바구니","틈샘","틈입","틈틈이","틈울","틈흔","틈바람","틈집",
+        "팅커벨","팅팅부음","팅크","팅커링","팅겨나다","팅겨오다","팅겨나가다","팅겼다","팅겨짐","팅김",
+        // 교통/공공
+        "트럭","트램","트램정류장","트롤리","트램카","트램브릿지","트래픽","트랙","트랙터","트랜짓",
+        "트렁크","트렁크룸","트레일","트레킹","트레블","트레이너","트레이닝","트레이","트로피","트럼펫",
+        "트라이앵글","트라이포드","트림","트리거","트리플","트위스트","트위터","트윈룸","트윈세트","트랜스퍼",
+        // 행정/정책/학습
+        "타당성","타당도","타협안","타깃","타당판단","타당검증","타당추론","타진","타개","타결",
+        "퇴직연금","퇴직금","퇴직자","퇴직정년","퇴직수당","퇴직적립","퇴직서류","퇴직처리","퇴직계","퇴직사유",
+        "특례","특별교부세","특별자치","특별전형","특별법","특례법","특별지원","특별편성","특별회계","특별세액",
+        "통합","통합교육","통합전산","통합관리","통합검색","통합예산","통합신청","통합계정","통합대응","통합회의",
+        // 자연/과학
+        "토네이도","토성고리","토양산성","토양비옥도","토지피복","토탄","토석류","토사유출","토양오염","토양천층",
+        "태양광","태양열","태양풍","태양흑점","태양상수","태양복사","태풍경보","태풍주의보","태풍강도","태풍진로",
+        "탄소발자국","탄소흡수원","탄소저감","탄소중립","탄소배출","탄소관세","탄소세","탄소강도","탄소예산","탄소상쇄",
+        "tCO2eq","온실가스배출","블루카본","잘피초원","탄소흡수",
+        // 문화/스포츠
+        "테마파크","테마송","테마관광","테이블탠니스","테이블매너","테이블데코","테이핑","테크트리","테크웨어","테크페어",
+        "토템","토기문화","토속음식","토속문화","토속신앙","토속놀이","토속가락","토속예술","토요시장","토요공연",
+        "탁구채","탁구공","탁구대회","탁구장","탁구선수","탁구레슨","탁구경기","탁구스핀","탁구서브","탁구스매시"
+      ];
+    }
+
+    // 어근 + 접미로 파생어 다량 생성 (의미 자연스러움 우선, 일부는 연습어)
+    function synthesizeTWords(){
+      const roots = [
+        "타격","타당","타율","타자","타율성","타협","타파","타행","타진","타결","타교","타출","타성","타겟",
+        "탁상","탁월","탁음","탁주","탄력","탄소","탄생","탄착","탈출","탈락","탈환","탈세","탐색","탐험",
+        "태도","태세","태생","태양","태풍","택배","택일","터전","터널","털실","텀블러","테니스","테이블",
+        "테이프","테두리","테크닉","테스트","토론","토지","토양","토기","톤업","톱니","톱질","통계","통합",
+        "통신","통역","통일","퇴사","퇴직","퇴임","투명","투자","투입","투쟁","특기","특급","특성","특권",
+        "특허","틀림","틈새","트럭","트램","트레이닝","트래픽","트렁크","트로피","트럼펫","트렌드"
+      ];
+      const suffixes = [
+        "", "가", "감", "값", "권", "력", "률", "법", "비", "사", "상", "성", "소", "수",
+        "식", "안", "액", "역", "연", "용", "율", "의", "장", "전", "점", "정", "제", "증",
+        "지", "집", "책", "채", "처", "청", "층", "표", "품", "화", "확", "회", "활", "화학",
+        "가이드", "매뉴얼", "절차", "전략", "방안", "사례", "사전", "설명", "세부", "지표", "지침", "현황"
+      ];
+      const out = new Set();
+      for (const r of roots){
+        for (const s of suffixes){
+          const w = r + s;
+          if (w.includes("ㅌ")) { /* 한글 자모 문자열 체크는 의미없으니 패스 */ }
+          out.add(w);
+          if (out.size > 1300) break;
+        }
+        if (out.size > 1300) break;
+      }
+      return Array.from(out);
+    }
+
+    function uniqueWords(){
+      const a = baseTWords();
+      const b = synthesizeTWords();
+      const all = Array.from(new Set([...a, ...b]));
+      // ㅌ 포함 필터 (초성/중성 체크 대신 자모가 아닌 음절 기반. 여기서는 "타/태/터/토/티/튜/트/팅/톱/통/퇴/투/틈/특/튼/틀" 등으로 대략 필터)
+      const hint = /^(타|태|터|토|티|탑|택|탱|턴|털|텀|테|톤|톱|통|퇴|투|특|튼|틈|틀|팅|트)/;
+      const filtered = all.filter(w => hint.test(w));
+      // 최소 1000개 확보를 위해 부족하면 숫자 꼬리표 붙인 연습어로 채우기
+      let i = 1;
+      while (filtered.length < 1000) {
+        filtered.push("티-연습어-" + (i++));
+      }
+      return filtered.slice(0, 1200); // 넉넉히 보관
+    }
+
+    const MASTER_LIST = uniqueWords(); // 1000+ 개
+
+    // ===== 유틸 =====
+    const qs = sel => document.querySelector(sel);
+    const elSetup = qs('#setup');
+    const elStage = qs('#stage');
+    const elCount = qs('#countInput');
+    const elInterval = qs('#intervalInput');
+    const elVoice = qs('#voiceSelect');
+    const elSource = qs('#sourceSelect');
+    const elCustom = qs('#customTextarea');
+    const elStart = qs('#startBtn');
+    const elSample = qs('#sampleBtn');
+    const elStatus = qs('#statusChip');
+
+    const elText = qs('#cardText');
+    const elProgress = qs('#progressText');
+    const elTimer = qs('#timerText');
+    const elPrev = qs('#prevBtn');
+    const elNext = qs('#nextBtn');
+    const elPause = qs('#pauseBtn');
+    const elRestart = qs('#restartBtn');
+    const elReshuffle = qs('#reshuffleBtn');
+
+    function shuffle(arr){
+      for(let i=arr.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function sample(arr, n){
+      const copy = arr.slice();
+      shuffle(copy);
+      return copy.slice(0, n);
+    }
+
+    // ===== 음성 =====
+    let voices = [];
+    function populateVoices(){
+      voices = speechSynthesis.getVoices();
+      elVoice.innerHTML = '';
+      // 한국어 우선
+      const sorted = voices.sort((a,b)=>{
+        const ka = (a.lang||'').startsWith('ko');
+        const kb = (b.lang||'').startsWith('ko');
+        if (ka && !kb) return -1; if (!ka && kb) return 1; return a.name.localeCompare(b.name);
+      });
+      sorted.forEach(v=>{
+        const opt = document.createElement('option');
+        opt.value = v.name; opt.textContent = `${v.name} (${v.lang})`;
+        elVoice.appendChild(opt);
+      });
+      // 기본 한국어 선택
+      const ko = sorted.find(v=> (v.lang||'').startsWith('ko'));
+      if (ko) elVoice.value = ko.name;
+    }
+    speechSynthesis.onvoiceschanged = populateVoices;
+    if (speechSynthesis.getVoices().length) populateVoices();
+
+    function speak(text, onend){
+      try { speechSynthesis.cancel(); } catch(e){}
+      const u = new SpeechSynthesisUtterance(text);
+      const v = voices.find(v=> v.name === elVoice.value);
+      if (v) u.voice = v;
+      u.lang = (v && v.lang) || 'ko-KR';
+      u.rate = 1; u.pitch = 1; u.volume = 1;
+      u.onend = onend;
+      speechSynthesis.speak(u);
+    }
+
+    // ===== 진행 상태 =====
+    let deck = [];
+    let idx = 0;
+    let timer = null;
+    let paused = false;
+    let intervalMs = 1500;
+
+    function show(i){
+      if (i < 0 || i >= deck.length) return;
+      idx = i;
+      const word = deck[idx];
+      elText.textContent = word;
+      elProgress.textContent = `${idx+1} / ${deck.length}`;
+      elTimer.textContent = `자동다음: ${(intervalMs/1000).toFixed(1)}초`;
+
+      clearTimeout(timer);
+      if (!paused){
+        // 말하기 완료 후 1.5초 뒤 다음 카드
+        speak(word, () => {
+          timer = setTimeout(()=> next(), intervalMs);
+        });
+      }
+    }
+
+    function next(){
+      if (idx < deck.length - 1){
+        show(idx+1);
+      } else {
+        // 끝나면 일시정지 상태로 유지
+        paused = true; updatePauseBtn();
+        elStatus.textContent = '완료';
+      }
+    }
+    function prev(){ if (idx > 0) show(idx-1); }
+
+    function updatePauseBtn(){ elPause.textContent = paused ? '재생' : '일시정지'; }
+
+    function startSession(options){
+      const {count, intervalSec, source, customText} = options;
+      intervalMs = Math.max(200, Math.round((intervalSec || 1.5) * 1000));
+
+      let pool = [];
+      if (source === 'custom'){
+        const lines = (customText||'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+        pool = lines.length ? lines : MASTER_LIST.slice();
+      } else {
+        pool = MASTER_LIST.slice();
+      }
+      shuffle(pool);
+      const n = Math.min(Math.max(1, count||100), pool.length);
+      deck = pool.slice(0, n);
+
+      // 저장
+      localStorage.setItem('tflash.count', String(n));
+      localStorage.setItem('tflash.interval', String(intervalMs));
+      localStorage.setItem('tflash.voice', elVoice.value || '');
+      localStorage.setItem('tflash.source', source);
+
+      // 화면 전환
+      elSetup.style.display = 'none';
+      elStage.style.display = '';
+      elStatus.textContent = '재생 중';
+      paused = false; updatePauseBtn();
+      show(0);
+    }
+
+    // ===== 이벤트 =====
+    elStart.addEventListener('click', ()=>{
+      const count = Number(elCount.value) || Number(localStorage.getItem('tflash.count')) || 100;
+      const intervalSec = Number(elInterval.value) || (Number(localStorage.getItem('tflash.interval'))/1000) || 1.5;
+      const source = elSource.value || localStorage.getItem('tflash.source') || 'auto';
+      startSession({count, intervalSec, source, customText: elCustom.value});
+    });
+
+    elSample.addEventListener('click', ()=>{
+      const samples = sample(MASTER_LIST, 30).join(', ');
+      alert(samples);
+    });
+
+    elNext.addEventListener('click', ()=>{ clearTimeout(timer); next(); });
+    elPrev.addEventListener('click', ()=>{ clearTimeout(timer); prev(); });
+    elRestart.addEventListener('click', ()=>{ speechSynthesis.cancel(); location.reload(); });
+    elReshuffle.addEventListener('click', ()=>{
+      shuffle(deck); idx = 0; show(0);
+    });
+    elPause.addEventListener('click', ()=>{
+      paused = !paused; updatePauseBtn();
+      if (!paused){ show(idx); elStatus.textContent = '재생 중'; }
+      else { try { speechSynthesis.cancel(); } catch(e){} elStatus.textContent = '일시정지'; clearTimeout(timer); }
+    });
+
+    // 단축키: Space 재생/일시정지, 좌/우 이동
+    window.addEventListener('keydown', (e)=>{
+      if (elStage.style.display === 'none') return;
+      if (e.code === 'Space'){ e.preventDefault(); elPause.click(); }
+      if (e.code === 'ArrowRight'){ e.preventDefault(); elNext.click(); }
+      if (e.code === 'ArrowLeft'){ e.preventDefault(); elPrev.click(); }
+    });
+
+    // 초기 기본값 표시
+    elCount.placeholder = (localStorage.getItem('tflash.count') || '100');
+    const savedInterval = Number(localStorage.getItem('tflash.interval'));
+    elInterval.placeholder = savedInterval ? (savedInterval/1000).toFixed(1) : '1.5';
+
+    // 상태 표시 업데이트
+    document.addEventListener('visibilitychange', ()=>{
+      if (document.hidden) { elStatus.textContent = '백그라운드'; }
+      else { elStatus.textContent = (elStage.style.display==='none'?'준비됨':(paused?'일시정지':'재생 중')); }
+    });
+  </script>
+</body>
+</html>
